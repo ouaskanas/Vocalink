@@ -24,8 +24,17 @@ mongoose.connect(process.env.MONGODB_URI)
     .then(() => console.log("MongoDB connected"))
     .catch(err => console.error("MongoDB connection error:", err));
 
+const connectedUsers = new Map();
+
 io.on('connection', (socket) => {
     console.log('A user connected:', socket.id);
+
+    socket.on('userConnected', (userId) => {
+        connectedUsers.set(userId, socket.id);
+        console.log(`User ${userId} connected with socket ID: ${socket.id}`);
+        io.emit('userConnected', Array.from(connectedUsers.values()));
+    });
+
     socket.on('joinRoom', (room) => {
         socket.join(room);
         console.log(`User ${socket.id} joined room: ${room}`);
@@ -41,7 +50,9 @@ io.on('connection', (socket) => {
     });
 });
     socket.on('disconnect', () => {
-    console.log('🔴 User disconnected:', socket.id);
+    connectedUsers.delete(socket.id);
+    io.emit('userDisconnected', Array.from(connectedUsers.values()));
+    console.log('User disconnected:', socket.id);
     });
 });
 
