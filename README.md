@@ -141,7 +141,8 @@ Known limits:
 - A lost password cannot be reset without losing the messages.
 - There is no forward secrecy: a stolen private key opens past messages.
 - The server sees who talks to whom, when, and the size of messages.
-- A conference uses one shared key. Someone who leaves keeps it, although the server no longer lets them in.
+- A conference uses one shared key. Someone who leaves keeps it and can come back while the conference is open.
+  The host cannot remove a participant, only end the conference for everyone.
 - In a conference, the server vouches for the names of the participants.
 
 ## Deployment
