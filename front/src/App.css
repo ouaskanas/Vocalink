@@ -710,6 +710,13 @@
   grid-auto-rows: minmax(170px, 1fr);
 }
 
+/* Four people: two rows rather than four narrow columns. */
+@media (min-width: 600px) {
+  .tiles:has(> :nth-child(4):last-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .tile {
   position: relative;
   display: grid;
