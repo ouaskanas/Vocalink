@@ -1,9 +1,9 @@
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../service/authContext';
+
 function HomePage() {
-  return (
-    <div>
-      <h1>Welcome to the Home Page</h1>
-      <p>This is the main page of our application.</p>
-    </div>
-  );
+  const { user } = useAuth();
+  return <Navigate to={user ? '/chat' : '/login'} replace />;
 }
+
 export default HomePage;

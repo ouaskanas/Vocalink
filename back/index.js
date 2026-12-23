@@ -1,64 +1,22 @@
-// required modules
-const express = require('express'); 
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
-const cors = require('cors');
-const http = require('http');
-const { Server } = require('socket.io');
-const Message = require('./models/Message');
+require('dotenv').config();
 
-// required routes 
-const authRoutes = require('./routes/auth');
-const messageRoutes = require('./routes/messages');
+const { connectDatabase } = require('./config/database');
+const { createServer } = require('./app');
 
-dotenv.config();
+const { PORT = 3000, MONGODB_URI, JWT_SECRET, CLIENT_ORIGIN = 'http://localhost:5173' } = process.env;
 
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST']}});
-app.use(cors());
-app.use(express.json());
-const port = process.env.PORT ;
+async function start() {
+    if (!MONGODB_URI || !JWT_SECRET) {
+        throw new Error('MONGODB_URI and JWT_SECRET are required, see .env.example');
+    }
+    await connectDatabase(MONGODB_URI);
 
-mongoose.connect(process.env.MONGODB_URI)
-    .then(() => console.log("MongoDB connected"))
-    .catch(err => console.error("MongoDB connection error:", err));
+    const origins = CLIENT_ORIGIN.split(',').map((origin) => origin.trim());
+    const { server } = createServer({ origins });
+    server.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
+}
 
-const connectedUsers = new Map();
-
-io.on('connection', (socket) => {
-    console.log('A user connected:', socket.id);
-
-    socket.on('userConnected', (userId) => {
-        connectedUsers.set(userId, socket.id);
-        console.log(`User ${userId} connected with socket ID: ${socket.id}`);
-        io.emit('userConnected', Array.from(connectedUsers.values()));
-    });
-
-    socket.on('joinRoom', (room) => {
-        socket.join(room);
-        console.log(`User ${socket.id} joined room: ${room}`);
-    });
-
-    socket.on('chatMessage', async ({ roomId, content, senderId }) => {
-    const msg = await Message.create({ sender: senderId, content, room: roomId });
-    io.to(roomId).emit('newMessage', {
-      _id: msg._id,
-      content: msg.content,
-      sender: msg.sender,
-      createdAt: msg.createdAt
-    });
+start().catch((error) => {
+    console.error('Startup failed:', error.message);
+    process.exit(1);
 });
-    socket.on('disconnect', () => {
-    connectedUsers.delete(socket.id);
-    io.emit('userDisconnected', Array.from(connectedUsers.values()));
-    console.log('User disconnected:', socket.id);
-    });
-});
-
-app.use('/api/auth', authRoutes);
-app.use('/api/messages', messageRoutes);
-
-app.listen(port, () => {
-    console.log("Server is running on port "+port);
-})

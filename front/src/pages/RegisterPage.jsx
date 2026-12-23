@@ -1,46 +1,27 @@
 import { useState } from 'react';
-import API from '../service/api';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout, { PasswordField, TextField } from '../components/AuthLayout';
 import { useAuth } from '../service/authContext';
 
 function RegisterPage() {
   const [form, setForm] = useState({ username: '', email: '', password: '' });
-  const { login } = useAuth();
+  const { register } = useAuth();
   const navigate = useNavigate();
+  const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await API.post('/auth/register', form);
-      login(res.data);
-      navigate('/chat');
-    } catch (err) {
-      alert(err.response?.data?.message || 'Registration failed');
-    }
+  const handleSubmit = async () => {
+    await register(form);
+    navigate('/chat');
   };
 
   return (
-    <div className="d-flex justify-content-center align-items-center vh-100 bg-light">
-      <form onSubmit={handleSubmit} className="bg-white p-4 rounded shadow-sm" style={{ width: '320px' }}>
-        <h2 className="text-center mb-4">Register</h2>
-        <div className="mb-3">
-          <input type="text" className="form-control" placeholder="Username" required
-            value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })} />
-        </div>
-        <div className="mb-3">
-          <input type="email" className="form-control" placeholder="Email" required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <div className="mb-3">
-          <input type="password" className="form-control" placeholder="Password" required
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </div>
-        <button className="btn btn-primary w-100">Sign Up</button>
-      </form>
-    </div>
+    <AuthLayout title="Create your account" action="Create account" busyAction="Creating your account…"
+      onSubmit={handleSubmit} footer={<>Already have an account? <Link to="/login">Log in</Link></>}>
+      <TextField id="username" label="Username" type="text" autoComplete="username" {...field('username')} />
+      <TextField id="email" label="Email" type="email" autoComplete="email" {...field('email')} />
+      <PasswordField autoComplete="new-password" minLength={8} {...field('password')}
+        hint="At least 8 characters. It also locks your messages: if you lose it, nobody can recover them." />
+    </AuthLayout>
   );
 }
 
