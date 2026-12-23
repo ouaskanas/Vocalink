@@ -1,41 +1,25 @@
 import { useState } from 'react';
-import API from '../service/api';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import AuthLayout, { PasswordField, TextField } from '../components/AuthLayout';
 import { useAuth } from '../service/authContext';
 
 function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const { login } = useAuth();
   const navigate = useNavigate();
+  const field = (name) => ({ value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await API.post('/auth/login', form);
-      login(res.data);
-      navigate('/chat');
-    } catch (err) {
-      alert(err.response?.data?.message || 'Login failed');
-    }
+  const handleSubmit = async () => {
+    await login(form);
+    navigate('/chat');
   };
 
   return (
-    <div className="d-flex justify-content-center align-items-center vh-100 bg-light">
-      <form onSubmit={handleSubmit} className="bg-white p-4 rounded shadow-sm" style={{ width: '320px' }}>
-        <h2 className="text-center mb-4">Login</h2>
-        <div className="mb-3">
-          <input type="email" className="form-control" placeholder="Email" required
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <div className="mb-3">
-          <input type="password" className="form-control" placeholder="Password" required
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </div>
-        <button className="btn btn-success w-100">Log In</button>
-      </form>
-    </div>
+    <AuthLayout title="Welcome back" action="Log in" busyAction="Logging in…" onSubmit={handleSubmit}
+      footer={<>New to Vocalink? <Link to="/register">Create an account</Link></>}>
+      <TextField id="email" label="Email" type="email" autoComplete="email" {...field('email')} />
+      <PasswordField autoComplete="current-password" {...field('password')} />
+    </AuthLayout>
   );
 }
 

@@ -1,9 +1,9 @@
 const express = require('express');
 const { authMiddleware } = require('../middleware/AuthMiddleware');
-const { getRoomMessages } = require('../controller/MessageController');
+const { getIceServers } = require('../controller/CallController');
 
 const router = express.Router();
 
-router.get('/:roomId', authMiddleware, getRoomMessages);
+router.get('/ice-servers', authMiddleware, getIceServers);
 
 module.exports = router;

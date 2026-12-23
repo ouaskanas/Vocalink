@@ -1,0 +1,248 @@
+/* Identity and basic elements. Layouts are in App.css. */
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f3eff1, #161216);
+  --surface: light-dark(#fbf9fa, #1f1920);
+  --raised: light-dark(#ffffff, #2a222b);
+  --line: light-dark(#e2dadf, #3a303b);
+  --ink: light-dark(#251b23, #f1eaef);
+  --muted: light-dark(#6d5f69, #ab9ba7);
+  --brand: light-dark(#6f2654, #8c3a6d);
+  --brand-strong: light-dark(#561b40, #a04a7f);
+  --brand-ink: light-dark(#6f2654, #e7a3cc);
+  --brand-soft: light-dark(#f1e2eb, #3b2635);
+  --saffron: #f4b648;
+  --on-saffron: #33220a;
+  --online: light-dark(#1e8a5a, #45c48b);
+  --danger: light-dark(#b3261e, #d6453c);
+  --danger-ink: light-dark(#a3221b, #ff9d94);
+  --danger-soft: light-dark(#fbe6e4, #43211f);
+  --shadow: 0 12px 32px rgb(30 10 25 / 18%);
+  --radius: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 1rem/1.45 'Hanken Grotesk Variable', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-ink);
+  outline-offset: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--brand-strong);
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.button.quiet {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.button.quiet:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.button.small {
+  min-height: 34px;
+  padding: 0.25rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brand-ink);
+  transition: background 0.15s;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+
+.icon-button:disabled {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+.icon-button.filled {
+  background: var(--brand);
+  color: #fff;
+}
+
+.icon-button.filled:hover:not(:disabled) {
+  background: var(--brand-strong);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.input:focus-visible {
+  outline-offset: -1px;
+}
+
+.error-text {
+  color: var(--danger-ink);
+  font-size: 0.9rem;
+}
+
+.avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: oklch(0.5 0.1 var(--hue));
+  color: #fff;
+  font-size: calc(var(--size) * 0.4);
+  font-weight: 650;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.avatar-status {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--online);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.brand img {
+  width: 30px;
+  height: 30px;
+}
+
+.dialog {
+  width: min(100% - 2rem, 400px);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 20px;
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+dialog:focus {
+  outline: none;
+}
+
+.dialog::backdrop {
+  background: rgb(20 8 17 / 55%);
+}
+
+.dialog h2 {
+  font-size: 1.25rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

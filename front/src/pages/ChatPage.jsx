@@ -1,43 +1,82 @@
-import { useEffect, useState } from 'react';
-import { io } from 'socket.io-client';
-import { SERVER_URL } from '../service/api';
-import { useAuth } from '../service/authContext';
+import { useCallback, useEffect, useState } from 'react';
+import { LogOut, Users } from 'lucide-react';
+import Avatar from '../components/Avatar';
+import Brand from '../components/Brand';
+import CallPanel from '../components/CallPanel';
+import ConferencePanel from '../components/ConferencePanel';
+import ContactPicker from '../components/ContactPicker';
+import ConversationList from '../components/ConversationList';
+import MessagePane from '../components/MessagePane';
+import Toasts from '../components/Toasts';
+import { useCall } from '../service/useCall';
+import { useConference } from '../service/useConference';
+import { useChat } from '../service/useChat';
 
 function ChatPage() {
-  const { user: session, logout } = useAuth();
-  const { token } = session;
-  const [connected, setConnected] = useState(false);
-  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [picking, setPicking] = useState(false);
+  const { socket, session, me, logout, connected, error, loaded, conversations, unread, active, safetyCode, thread,
+    select, addContact, send, loadOlder } = useChat();
+  const { call, controller } = useCall({ socket, myId: me.id, conversations, onNotice: setNotice });
+  const { conference, invitations, conferenceController } =
+    useConference({ socket, session, conversations, onNotice: setNotice });
+  const callContact = call && conversations.find((c) => c.id === call.conversationId)?.contact;
+  const closeNotice = useCallback(() => setNotice(''), []);
 
+  const unreadTotal = Object.values(unread).reduce((sum, count) => sum + count, 0);
   useEffect(() => {
-    const socket = io(SERVER_URL, { auth: { token } });
-    socket.on('connect', () => setConnected(true));
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('onlineUsers', setOnlineUsers);
-    socket.on('connect_error', (err) => {
-      // Expired or invalid token: back to the login page.
-      if (err.message === 'Unauthorized') logout();
-    });
-    return () => socket.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+    document.title = unreadTotal > 0 ? `(${unreadTotal}) Vocalink` : 'Vocalink';
+    return () => { document.title = 'Vocalink'; };
+  }, [unreadTotal]);
 
   return (
-    <div className="container py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="h3 mb-0">Vocalink</h1>
-        <div>
-          <span className="me-3">{session.user.username}</span>
-          <button className="btn btn-outline-secondary btn-sm" onClick={logout}>Log out</button>
-        </div>
+    <div className="chat">
+      {(!connected || error) && (
+        <p className="banner" role="status">{connected ? error : 'Connecting to Vocalink…'}</p>
+      )}
+
+      {/* On small screens, shows either the list or the open conversation. */}
+      <div className="chat-columns">
+        <aside className={`sidebar ${active ? 'is-hidden-small' : ''}`}>
+          <div className="sidebar-head">
+            <h1><Brand /></h1>
+            <button className="button quiet small" disabled={!connected || !conferenceController}
+              onClick={() => setPicking(true)}><Users size={17} aria-hidden="true" />Conference</button>
+          </div>
+          <ConversationList me={me} loaded={loaded} conversations={conversations} activeId={active?.id} unread={unread}
+            onSelect={select} onAddContact={addContact} />
+          <div className="sidebar-foot">
+            <Avatar person={me} size={36} />
+            <strong className="truncate">{me.username}</strong>
+            <button className="icon-button" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={19} /></button>
+          </div>
+        </aside>
+        <main className={`pane ${active ? '' : 'is-hidden-small'}`}>
+          {active ? (
+            <MessagePane key={active.id} me={me} contact={active.contact} safetyCode={safetyCode} thread={thread}
+              connected={connected} onBack={() => select(null)} onSend={send} onLoadOlder={loadOlder}
+              onCall={(video) => controller.start(active.id, video)} />
+          ) : (
+            <div className="empty">
+              <h2>Pick up a conversation</h2>
+              <p>Choose someone on the left to write or call, or start a conference with several people.</p>
+            </div>
+          )}
+        </main>
       </div>
-      <p>{connected ? 'Connected' : 'Connecting…'}</p>
-      <h2 className="h5">Online ({onlineUsers.length})</h2>
-      <ul className="list-group">
-        {onlineUsers.map((u) => (
-          <li key={u.id} className="list-group-item">{u.username}</li>
-        ))}
-      </ul>
+
+      <Toasts notice={call || conference ? '' : notice} onCloseNotice={closeNotice}
+        invitations={conference ? [] : invitations} me={me} controller={conferenceController} />
+      {picking && (
+        <ContactPicker title="New conference" action="Start" conversations={conversations.filter((c) => c.key)}
+          onCancel={() => setPicking(false)}
+          onSubmit={(ids) => { setPicking(false); conferenceController.start(ids); }} />
+      )}
+      {conference && (
+        <ConferencePanel conference={conference} conversations={conversations} notice={notice}
+          controller={conferenceController} />
+      )}
+      {callContact && <CallPanel call={call} contact={callContact} notice={notice} controller={controller} />}
     </div>
   );
 }

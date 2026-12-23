@@ -1,4 +1,4 @@
-# Local development database. Only reachable from this machine.
+# Local development services. Only reachable from this machine.
 services:
   mongo:
     image: mongo:8
@@ -6,6 +6,45 @@ services:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
+
+  # Relay for calls that cannot connect directly. Optional:
+  #   docker compose --env-file back/.env --profile turn up -d
+  turn:
+    image: coturn/coturn:4.6
+    profiles: [turn]
+    ports:
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
+    command:
+      - -n
+      - --log-file=stdout
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-}
+      - --realm=vocalink
+      - --min-port=49160
+      - --max-port=49200
+      - --no-cli
+      - --no-multicast-peers
+
+  # Media server for conferences:
+  #   docker compose --env-file back/.env --profile conference up -d
+  livekit:
+    image: livekit/livekit-server:v1.9
+    profiles: [conference]
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-vocalink}: ${LIVEKIT_API_SECRET:-}"
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          node_ip: 127.0.0.1
+          use_external_ip: false
 
 volumes:
   mongo-data:

@@ -1,51 +1,40 @@
+const Conversation = require('../models/Conversation');
 const Message = require('../models/Message');
 const { socketAuth } = require('../middleware/AuthMiddleware');
+const { isEncrypted } = require('./encrypted');
+const { userRoom } = require('./presence');
 
-const isText = (value) => typeof value === 'string' && value.trim() !== '';
+// The interface limits the text to 4000 characters, at most 12000 bytes, which gives about
+// 16000 characters once encrypted.
+const MAX_LENGTH = 16500;
 
-exports.registerChatSocket = (io) => {
-    // userId -> { username, sockets }: a user stays online until their last tab closes.
-    const online = new Map();
-
-    const broadcastOnline = () => {
-        io.emit('onlineUsers', Array.from(online, ([id, { username }]) => ({ id, username })));
-    };
-
+exports.registerChatSocket = (io, presence) => {
     io.use(socketAuth);
 
     io.on('connection', (socket) => {
-        const { id: userId, username } = socket.data.user;
+        const { id: userId } = socket.data.user;
 
-        if (!online.has(userId)) {
-            online.set(userId, { username, sockets: new Set() });
-        }
-        online.get(userId).sockets.add(socket.id);
-        broadcastOnline();
-
-        socket.on('joinRoom', (room, ack) => {
-            const ok = isText(room);
-            if (ok) socket.join(room);
-            if (typeof ack === 'function') ack(ok ? { ok } : { ok, error: 'Invalid room' });
-        });
+        socket.join(userRoom(userId));
+        presence.add(userId, socket.id);
 
         socket.on('chatMessage', async (payload, ack) => {
             const reply = typeof ack === 'function' ? ack : () => {};
-            const { roomId, content } = payload ?? {};
-            if (!isText(roomId) || !isText(content)) {
+            const { conversationId, content } = payload ?? {};
+            if (!isEncrypted(content)) {
                 return reply({ ok: false, error: 'Invalid message' });
             }
-            if (!socket.rooms.has(roomId)) {
-                return reply({ ok: false, error: 'Join the room first' });
+            if (content.length > MAX_LENGTH) {
+                return reply({ ok: false, error: 'Message too long' });
             }
             try {
-                const msg = await Message.create({ sender: userId, content, room: roomId });
-                io.to(roomId).emit('newMessage', {
-                    _id: msg._id,
-                    room: roomId,
-                    content: msg.content,
-                    sender: { _id: userId, username },
-                    createdAt: msg.createdAt
-                });
+                const conversation = await Conversation.findForUser(conversationId, userId);
+                if (!conversation) return reply({ ok: false, error: 'Conversation not found' });
+
+                const message = await Message.create({ conversation: conversation._id, sender: userId, content });
+                // $max: two simultaneous messages can never leave the older one as the last.
+                await Conversation.updateOne({ _id: conversation._id }, { $max: { lastMessage: message._id } });
+
+                io.to(conversation.participants.map(userRoom)).emit('newMessage', message.toClient());
                 reply({ ok: true });
             } catch (error) {
                 console.error('Error saving message:', error);
@@ -53,11 +42,6 @@ exports.registerChatSocket = (io) => {
             }
         });
 
-        socket.on('disconnect', () => {
-            const entry = online.get(userId);
-            entry.sockets.delete(socket.id);
-            if (entry.sockets.size === 0) online.delete(userId);
-            broadcastOnline();
-        });
+        socket.on('disconnect', () => presence.remove(userId, socket.id));
     });
 };
